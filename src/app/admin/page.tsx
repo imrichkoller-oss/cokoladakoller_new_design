@@ -11,7 +11,6 @@ import {
   Settings,
   LogOut,
   ExternalLink,
-  Lock,
 } from "lucide-react";
 import { AdminProductsTab } from "@/components/admin/AdminProductsTab";
 import { AdminOrdersTab } from "@/components/admin/AdminOrdersTab";
@@ -138,24 +137,11 @@ export default function AdminPage() {
           }}
         >
           <div style={{ textAlign: "center", marginBottom: 28 }}>
-            <div
-              style={{
-                width: 48,
-                height: 48,
-                margin: "0 auto 14px",
-                borderRadius: "50%",
-                background: "var(--cocoa-900)",
-                color: "var(--gold-300)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Lock size={20} />
-            </div>
-            <div className="eyebrow eyebrow-center" style={{ marginBottom: 6 }}>
-              Čokoláda Koller
-            </div>
+            <img
+              src="/images/logo-koller.png"
+              alt="Čokoláda Koller"
+              style={{ height: 74, width: "auto", margin: "0 auto 14px" }}
+            />
             <h1 className="font-serif" style={{ fontSize: "2.1rem", color: "var(--cocoa-900)" }}>
               Administrácia e-shopu
             </h1>
@@ -228,20 +214,14 @@ export default function AdminPage() {
     <div className="admin-shell">
       <aside className="admin-sidebar no-print">
         <div>
-          <div className="brand-mark">
-            <span className="brand-emblem">
-              <span className="brand-diamond">
-                <span />
-                <span />
-                <span />
-                <span />
-              </span>
-            </span>
-            <span className="brand-text">
-              <span className="brand-sub">administrácia</span>
-              <span className="brand-name" style={{ fontSize: "1.2rem" }}>
-                KOLLER
-              </span>
+          <div className="brand-mark" style={{ flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
+            <img
+              src="/images/logo-koller.png"
+              alt="Čokoláda Koller"
+              className="brand-logo-img brand-logo-admin"
+            />
+            <span style={{ fontSize: "0.7rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--gold-300)", paddingLeft: 4 }}>
+              Administrácia
             </span>
           </div>
 

@@ -163,6 +163,28 @@ h4,
   color: var(--ivory-50);
 }
 
+.brand-logo-img {
+  height: 62px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35));
+  transition: transform 0.3s var(--ease), filter 0.3s var(--ease);
+}
+
+.brand-mark:hover .brand-logo-img {
+  transform: scale(1.03);
+  filter: drop-shadow(0 6px 16px rgba(209, 175, 116, 0.28));
+}
+
+.brand-logo-footer {
+  height: 76px;
+}
+
+.brand-logo-admin {
+  height: 66px;
+}
+
 .brand-emblem {
   width: 42px;
   height: 42px;

@@ -32,18 +32,11 @@ export function Header() {
       <header className="site-header no-print">
         <div className="container header-inner">
           <Link href="/" className="brand-mark" aria-label="Čokoláda Koller — Domov">
-            <span className="brand-emblem" aria-hidden="true">
-              <span className="brand-diamond">
-                <span />
-                <span />
-                <span />
-                <span />
-              </span>
-            </span>
-            <span className="brand-text">
-              <span className="brand-sub">čokoláda</span>
-              <span className="brand-name">KOLLER</span>
-            </span>
+            <img
+              src="/images/logo-koller.png"
+              alt="Čokoláda Koller"
+              className="brand-logo-img"
+            />
           </Link>
 
           <nav className="nav-links" aria-label="Hlavná navigácia">

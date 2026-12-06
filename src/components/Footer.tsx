@@ -9,18 +9,11 @@ export function Footer() {
         <div className="footer-grid">
           <div>
             <Link href="/" className="brand-mark" style={{ marginBottom: 18 }}>
-              <span className="brand-emblem" aria-hidden="true">
-                <span className="brand-diamond">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </span>
-              </span>
-              <span className="brand-text">
-                <span className="brand-sub">čokoláda</span>
-                <span className="brand-name">KOLLER</span>
-              </span>
+              <img
+                src="/images/logo-koller.png"
+                alt="Čokoláda Koller"
+                className="brand-logo-img brand-logo-footer"
+              />
             </Link>
             <p style={{ fontSize: "0.88rem", lineHeight: 1.75, maxWidth: 320, margin: "0 0 18px" }}>
               Rodinná slovenská čokoládovňa od roku 2000. Ručne vyrábané tabuľkové čokolády z

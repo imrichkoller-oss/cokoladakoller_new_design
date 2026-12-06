@@ -2,7 +2,7 @@ import mysql, { Pool, PoolOptions, ResultSetHeader, RowDataPacket } from "mysql2
 import fs from "fs";
 import path from "path";
 import bcrypt from "bcryptjs";
-import { SEED_CATEGORIES, SEED_PRODUCTS } from "@/data/catalog-seed";
+import { REFRESHED_PRODUCT_IMAGES, SEED_CATEGORIES, SEED_PRODUCTS } from "@/data/catalog-seed";
 import type { StoreSettings } from "./types";
 
 declare global {
@@ -347,6 +347,41 @@ async function initializeAndSeed(): Promise<void> {
         [res2.insertId, p3.id, p3.sku, p3.name, p3.image_url, p3.price, sub2]
       );
     }
+  }
+
+  // 10. Idempotent migration: upgrade non-boxed 100g bar photos to refreshed editorial photography
+  const [migRows] = await pool.query<RowDataPacket[]>(
+    `SELECT setting_value FROM store_settings WHERE setting_key = 'media_refresh_v1' LIMIT 1`
+  );
+  if (!migRows.length) {
+    for (const [slug, newUrl] of Object.entries(REFRESHED_PRODUCT_IMAGES)) {
+      const [pRows] = await pool.query<RowDataPacket[]>(
+        `SELECT id, image_url, gallery_json FROM products WHERE slug = ? LIMIT 1`,
+        [slug]
+      );
+      if (!pRows.length) continue;
+      const row = pRows[0];
+      const currentImg = String(row.image_url || "");
+      // Only auto-upgrade original WordPress URLs (never overwrite custom admin uploads)
+      if (!currentImg.startsWith("/uploads/")) {
+        let gallery: string[] = [];
+        try {
+          const parsed = JSON.parse(String(row.gallery_json || "[]"));
+          if (Array.isArray(parsed)) gallery = parsed.filter(Boolean);
+        } catch {
+          gallery = [];
+        }
+        const nextGallery = [newUrl, ...gallery.filter((u) => u !== newUrl)];
+        if (currentImg && !nextGallery.includes(currentImg)) nextGallery.push(currentImg);
+        await pool.execute(
+          `UPDATE products SET image_url = ?, gallery_json = ? WHERE id = ?`,
+          [newUrl, JSON.stringify(nextGallery), row.id]
+        );
+      }
+    }
+    await pool.execute(
+      `INSERT IGNORE INTO store_settings (setting_key, setting_value) VALUES ('media_refresh_v1', 'done')`
+    );
   }
 }
 

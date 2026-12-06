@@ -1790,6 +1790,346 @@ h4,
   padding: 26px;
 }
 
+/* ==================== LUXURY MOTION & EFFECTS ==================== */
+.scroll-progress-track {
+  position: fixed;
+  top: var(--header-h);
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 59;
+  pointer-events: none;
+  background: transparent;
+}
+
+.scroll-progress-bar {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #8f6b32 0%, #e6cca0 65%, #fff0d4 100%);
+  will-change: transform;
+}
+
+.hero-ken-burns {
+  animation: heroKenBurns 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes heroKenBurns {
+  0% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1.09);
+  }
+}
+
+.hero-dust-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hero-enter {
+  opacity: 0;
+  transform: translateY(22px);
+  animation: heroFadeUp 0.95s var(--ease) forwards;
+}
+
+.hero-enter-1 {
+  animation-delay: 0.08s;
+}
+.hero-enter-2 {
+  animation-delay: 0.22s;
+}
+.hero-enter-3 {
+  animation-delay: 0.38s;
+}
+.hero-enter-4 {
+  animation-delay: 0.52s;
+}
+
+@keyframes heroFadeUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-scroll-cue {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: rgba(230, 204, 160, 0.78);
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.hero-scroll-line {
+  width: 1px;
+  height: 36px;
+  background: rgba(230, 204, 160, 0.24);
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-scroll-line::after {
+  content: "";
+  position: absolute;
+  top: -100%;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, transparent, var(--gold-300));
+  animation: scrollLineDrop 2.2s var(--ease) infinite;
+}
+
+@keyframes scrollLineDrop {
+  0% {
+    top: -100%;
+  }
+  65% {
+    top: 100%;
+  }
+  100% {
+    top: 100%;
+  }
+}
+
+/* Atelier Luxury Marquee */
+.atelier-marquee {
+  background: var(--cocoa-900);
+  border-bottom: 1px solid var(--line-dark);
+  overflow: hidden;
+  padding: 15px 0;
+  position: relative;
+}
+
+.atelier-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 36s linear infinite;
+}
+
+.atelier-marquee:hover .atelier-marquee-track {
+  animation-play-state: paused;
+}
+
+.atelier-marquee-group {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  padding-right: 36px;
+}
+
+.atelier-marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 36px;
+  font-family: var(--font-serif), serif;
+  font-size: 1.02rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-300);
+  white-space: nowrap;
+}
+
+.atelier-marquee-dot {
+  color: var(--gold-500);
+  font-size: 0.75rem;
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Partners Continuous Showcase */
+.partners-marquee {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+}
+
+.partners-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 42s linear infinite;
+}
+
+.partners-marquee:hover .partners-marquee-track {
+  animation-play-state: paused;
+}
+
+.partners-marquee-group {
+  display: flex;
+  gap: 18px;
+  padding-right: 18px;
+}
+
+.partners-marquee .partner-tile {
+  width: 174px;
+  flex-shrink: 0;
+}
+
+/* Scroll Reveal Transitions */
+.reveal {
+  opacity: 0;
+  transition: opacity 0.85s var(--ease), transform 0.85s var(--ease);
+  will-change: opacity, transform;
+}
+
+.reveal-up {
+  transform: translate3d(0, 30px, 0);
+}
+
+.reveal-scale {
+  transform: scale(0.96);
+}
+
+.reveal-left {
+  transform: translate3d(-32px, 0, 0);
+}
+
+.reveal-right {
+  transform: translate3d(32px, 0, 0);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.collections-grid > .reveal,
+.products-grid > .reveal,
+.heritage-grid > .reveal {
+  height: 100%;
+}
+
+.collections-grid > .reveal > .collection-card,
+.products-grid > .reveal > .product-card,
+.heritage-grid > .reveal > .heritage-item {
+  height: 100%;
+}
+
+.heritage-grid > .reveal:last-child .heritage-item {
+  border-right: none;
+}
+
+/* Gold Spotlight Collection Cards */
+.collection-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(215, 183, 126, 0.16),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.35s var(--ease);
+  pointer-events: none;
+}
+
+.collection-spotlight:hover::after {
+  opacity: 1;
+}
+
+.collection-spotlight .cta-arrow {
+  transition: transform 0.3s var(--ease);
+}
+
+.collection-spotlight:hover .cta-arrow {
+  transform: translateX(5px);
+}
+
+/* Editorial Image Gentle Hover Zoom */
+.editorial-frame img,
+.ingredients-media img {
+  transition: transform 1.1s var(--ease);
+}
+
+.editorial-frame:hover img,
+.ingredients-band:hover .ingredients-media img {
+  transform: scale(1.035);
+}
+
+.editorial-frame,
+.ingredients-media {
+  overflow: hidden;
+}
+
+/* Gold Shimmer Sweep on Primary CTA */
+.btn-gold {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-gold::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 252, 240, 0.38) 50%,
+    transparent 100%
+  );
+  transform: skewX(-22deg);
+  transition: left 0.75s var(--ease);
+  pointer-events: none;
+}
+
+.btn-gold:hover:not(:disabled)::after {
+  left: 145%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ken-burns,
+  .hero-enter,
+  .hero-scroll-line::after,
+  .atelier-marquee-track,
+  .partners-marquee-track {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
 /* ==================== PRINT STYLES ==================== */
 @media print {
   .no-print,

@@ -99,7 +99,8 @@ export function Footer() {
 
         <div className="footer-bottom">
           <span>
-            © {new Date().getFullYear()} {COMPANY_INFO.name} — Všetky práva vyhradené.
+            © {new Date().getFullYear()} {COMPANY_INFO.name} — Všetky práva vyhradené. Všetky ceny
+            sú uvedené vrátane 23 % DPH.
           </span>
           <Link href="/admin" style={{ color: "rgba(230, 204, 160, 0.65)" }}>
             Vstup do administrácie

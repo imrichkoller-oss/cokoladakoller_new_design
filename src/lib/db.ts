@@ -351,7 +351,7 @@ async function initializeAndSeed(): Promise<void> {
 
   // 10. Idempotent migration: upgrade non-boxed 100g bar photos to refreshed editorial photography
   const [migRows] = await pool.query<RowDataPacket[]>(
-    `SELECT setting_value FROM store_settings WHERE setting_key = 'media_refresh_v1' LIMIT 1`
+    `SELECT setting_value FROM store_settings WHERE setting_key = 'media_refresh_v2' LIMIT 1`
   );
   if (!migRows.length) {
     for (const [slug, newUrl] of Object.entries(REFRESHED_PRODUCT_IMAGES)) {
@@ -380,7 +380,7 @@ async function initializeAndSeed(): Promise<void> {
       }
     }
     await pool.execute(
-      `INSERT IGNORE INTO store_settings (setting_key, setting_value) VALUES ('media_refresh_v1', 'done')`
+      `INSERT IGNORE INTO store_settings (setting_key, setting_value) VALUES ('media_refresh_v2', 'done')`
     );
   }
 }

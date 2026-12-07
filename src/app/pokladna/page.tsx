@@ -7,7 +7,13 @@ import {
   Gift,
   Tag,
   Truck,
+  Store,
+  Mailbox,
+  Package,
   CreditCard,
+  QrCode,
+  Banknote,
+  Wallet,
   ShieldCheck,
   AlertTriangle,
   Check,
@@ -17,6 +23,34 @@ import { StoreShell } from "@/components/StoreShell";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethod, ShippingMethod } from "@/lib/types";
+
+function ShippingMethodIcon({ method }: { method: ShippingMethod }) {
+  const key = `${method.code} ${method.name}`.toLowerCase();
+  if (method.is_pickup || key.includes("odber") || key.includes("malinovo")) {
+    return <Store size={16} color="var(--gold-600)" />;
+  }
+  if (key.includes("post") || key.includes("pošt")) {
+    return <Mailbox size={16} color="var(--gold-600)" />;
+  }
+  if (key.includes("packet") || key.includes("z-box") || key.includes("vydajn") || key.includes("výdajn")) {
+    return <Package size={16} color="var(--gold-600)" />;
+  }
+  return <Truck size={16} color="var(--gold-600)" />;
+}
+
+function PaymentMethodIcon({ method }: { method: PaymentMethod }) {
+  const key = `${method.code} ${method.name}`.toLowerCase();
+  if (key.includes("bank") || key.includes("prevod") || key.includes("qr")) {
+    return <QrCode size={16} color="var(--gold-600)" />;
+  }
+  if (key.includes("cod") || key.includes("dobierk")) {
+    return <Banknote size={16} color="var(--gold-600)" />;
+  }
+  if (key.includes("cash") || key.includes("hotovos")) {
+    return <Wallet size={16} color="var(--gold-600)" />;
+  }
+  return <CreditCard size={16} color="var(--gold-600)" />;
+}
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -383,7 +417,7 @@ export default function CheckoutPage() {
                               />
                               <div>
                                 <div style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
-                                  <Truck size={15} color="var(--gold-600)" /> {method.name}
+                                  <ShippingMethodIcon method={method} /> {method.name}
                                 </div>
                                 {method.description && (
                                   <div style={{ fontSize: "0.83rem", color: "var(--ink-500)", marginTop: 4 }}>
@@ -472,7 +506,7 @@ export default function CheckoutPage() {
                             />
                             <div>
                               <div style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
-                                <CreditCard size={15} color="var(--gold-600)" /> {pay.name}
+                                <PaymentMethodIcon method={pay} /> {pay.name}
                               </div>
                               {pay.description && (
                                 <div style={{ fontSize: "0.83rem", color: "var(--ink-500)", marginTop: 4 }}>

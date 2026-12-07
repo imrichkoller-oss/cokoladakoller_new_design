@@ -67,8 +67,9 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     "weight_grams": 100,
     "price": 6.2,
     "category_slug": "biela-cokolada",
-    "image_url": "https://cokoladakoller.sk/wp-content/uploads/2020/03/biela_lyofilizovane_ovocie-1-scaled.jpg",
+    "image_url": "/images/products/biela-cokolada-s-lyofilizovanym-ovocim.jpg",
     "gallery": [
+      "/images/products/biela-cokolada-s-lyofilizovanym-ovocim.jpg",
       "https://cokoladakoller.sk/wp-content/uploads/2020/03/biela_lyofilizovane_ovocie-1-scaled.jpg",
       "https://cokoladakoller.sk/wp-content/uploads/2020/03/biela_lyofilizovane_ovocie2.jpg"
     ],
@@ -109,8 +110,9 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     "weight_grams": 100,
     "price": 4.0,
     "category_slug": "mliecna-cokolada",
-    "image_url": "https://cokoladakoller.sk/wp-content/uploads/2020/03/mliecna_mandle.jpg",
+    "image_url": "/images/products/mliecna-cokolada-s-mandlami.jpg",
     "gallery": [
+      "/images/products/mliecna-cokolada-s-mandlami.jpg",
       "https://cokoladakoller.sk/wp-content/uploads/2020/03/mliecna_mandle.jpg"
     ],
     "in_stock": true,
@@ -445,8 +447,9 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     "weight_grams": 100,
     "price": 4.0,
     "category_slug": "horka-cokolada",
-    "image_url": "https://cokoladakoller.sk/wp-content/uploads/2020/03/horka_mandle.jpg",
+    "image_url": "/images/products/horka-cokolada-s-mandlami.jpg",
     "gallery": [
+      "/images/products/horka-cokolada-s-mandlami.jpg",
       "https://cokoladakoller.sk/wp-content/uploads/2020/03/horka_mandle.jpg"
     ],
     "in_stock": true,
@@ -465,8 +468,9 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     "weight_grams": 100,
     "price": 4.0,
     "category_slug": "mliecna-cokolada",
-    "image_url": "https://cokoladakoller.sk/wp-content/uploads/2020/03/mliecna_lieskove_orechy.jpg",
+    "image_url": "/images/products/mliecna-cokolada-s-lieskovymi-orechmi.jpg",
     "gallery": [
+      "/images/products/mliecna-cokolada-s-lieskovymi-orechmi.jpg",
       "https://cokoladakoller.sk/wp-content/uploads/2020/03/mliecna_lieskove_orechy.jpg"
     ],
     "in_stock": true,
@@ -632,8 +636,9 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     "weight_grams": 15,
     "price": 0.85,
     "category_slug": "biela-cokolada",
-    "image_url": "https://cokoladakoller.sk/wp-content/uploads/2020/03/lizatko_srdce_biele.jpg",
+    "image_url": "/images/products/lizatko-srdce-biele.jpg",
     "gallery": [
+      "/images/products/lizatko-srdce-biele.jpg",
       "https://cokoladakoller.sk/wp-content/uploads/2020/03/lizatko_srdce_biele.jpg"
     ],
     "in_stock": true,
@@ -652,8 +657,9 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     "weight_grams": 15,
     "price": 0.85,
     "category_slug": "horka-cokolada",
-    "image_url": "https://cokoladakoller.sk/wp-content/uploads/2020/03/lizatko_srdce_horke.jpg",
+    "image_url": "/images/products/lizatko-srdce.jpg",
     "gallery": [
+      "/images/products/lizatko-srdce.jpg",
       "https://cokoladakoller.sk/wp-content/uploads/2020/03/lizatko_srdce_horke.jpg"
     ],
     "in_stock": true,
@@ -672,8 +678,9 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     "weight_grams": 15,
     "price": 0.85,
     "category_slug": "mliecna-cokolada",
-    "image_url": "https://cokoladakoller.sk/wp-content/uploads/2020/03/lizatko_srdce_mliecne.jpg",
+    "image_url": "/images/products/lizatko-srdce-mliecne.jpg",
     "gallery": [
+      "/images/products/lizatko-srdce-mliecne.jpg",
       "https://cokoladakoller.sk/wp-content/uploads/2020/03/lizatko_srdce_mliecne.jpg"
     ],
     "in_stock": true,
@@ -684,7 +691,9 @@ export const SEED_PRODUCTS: SeedProduct[] = [
 ];
 
 export const REFRESHED_PRODUCT_IMAGES: Record<string, string> = {
+  "biela-cokolada-s-lyofilizovanym-ovocim": "/images/products/biela-cokolada-s-lyofilizovanym-ovocim.jpg",
   "biela-cokolada-s-malinami": "/images/products/biela-cokolada-s-malinami.jpg",
+  "mliecna-cokolada-s-mandlami": "/images/products/mliecna-cokolada-s-mandlami.jpg",
   "horka-cokolada-s-limetkou": "/images/products/horka-cokolada-s-limetkou.jpg",
   "horka-cokolada-s-pomarancom": "/images/products/horka-cokolada-s-pomarancom.jpg",
   "biela-cokolada-s-brusnicami-mandlami-a-lieskovcami": "/images/products/biela-cokolada-s-brusnicami-mandlami-a-lieskovcami.jpg",
@@ -699,11 +708,16 @@ export const REFRESHED_PRODUCT_IMAGES: Record<string, string> = {
   "biela-cokolada-s-lieskovymi-orechmi": "/images/products/biela-cokolada-s-lieskovymi-orechmi.jpg",
   "biela-cokolada-s-mandlami": "/images/products/biela-cokolada-s-mandlami.jpg",
   "horka-cokolada-s-lieskovymi-orechmi": "/images/products/horka-cokolada-s-lieskovymi-orechmi.jpg",
+  "horka-cokolada-s-mandlami": "/images/products/horka-cokolada-s-mandlami.jpg",
+  "mliecna-cokolada-s-lieskovymi-orechmi": "/images/products/mliecna-cokolada-s-lieskovymi-orechmi.jpg",
   "mliecna-cokolada-s-pomarancom": "/images/products/mliecna-cokolada-s-pomarancom.jpg",
   "horka-cokolada-s-goji": "/images/products/horka-cokolada-s-goji.jpg",
   "horka-cokolada-s-brusnicami-mandlami-a-lieskovcami": "/images/products/horka-cokolada-s-brusnicami-mandlami-a-lieskovcami.jpg",
   "mliecna-cokolada-s-brusnicami-mandlami-a-lieskovcami": "/images/products/mliecna-cokolada-s-brusnicami-mandlami-a-lieskovcami.jpg",
   "biela-cokolada": "/images/products/biela-cokolada.jpg",
   "horka-cokolada": "/images/products/horka-cokolada.jpg",
-  "mliecna-cokolada": "/images/products/mliecna-cokolada.jpg"
+  "mliecna-cokolada": "/images/products/mliecna-cokolada.jpg",
+  "lizatko-srdce-biele": "/images/products/lizatko-srdce-biele.jpg",
+  "lizatko-srdce": "/images/products/lizatko-srdce.jpg",
+  "lizatko-srdce-mliecne": "/images/products/lizatko-srdce-mliecne.jpg"
 };

@@ -21,7 +21,7 @@ Kompletný moderný e-shop a administračný systém pre rodinnú čokoládovňu
 - Právne stránky a overenie odstúpenia od zmluvy napojené na databázu
 
 ### Administrácia (`/admin`)
-- Prihlásenie (predvolený účet zo seedu: `admin@cokoladakoller.sk` / `Koller2026!` — po nasadení zmeňte v `.env`)
+- Prihlásenie cez `ADMIN_EMAIL` / `ADMIN_PASSWORD` nastavené v `.env` / `.env.local` (pri chýbajúcom `ADMIN_PASSWORD` sa pri prvom založení vygeneruje jednorazové silné heslo do logu servera; heslo je možné kedykoľvek zmeniť priamo v `/admin` → *Nastavenia e-shopu*, prihlásenie je chránené rate-limitom)
 - **Prehľad:** Tržby, nové a neuhradené objednávky, stav skladu
 - **Produkty:** Pridávanie, úprava, mazanie, nahrávanie fotografií (`/uploads`), sklad, viditeľnosť a výber na úvodnú stránku
 - **Objednávky:** Filtrovanie podľa stavu, zmena stavu objednávky a platby, interné poznámky a tlač dodacieho listu

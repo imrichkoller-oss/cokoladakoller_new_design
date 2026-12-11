@@ -1,4 +1,5 @@
 import mysql, { Pool, PoolOptions, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import bcrypt from "bcryptjs";
@@ -33,7 +34,7 @@ function getConnectionConfig(): PoolOptions {
     host: process.env.DB_HOST || "127.0.0.1",
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || "koller",
-    password: process.env.DB_PASSWORD || "koller_secret",
+    password: process.env.DB_PASSWORD || "",
     database: process.env.DB_NAME || "cokoladakoller",
     waitForConnections: true,
     connectionLimit: 10,
@@ -258,14 +259,20 @@ async function initializeAndSeed(): Promise<void> {
     );
   }
 
-  // 8. Seed default admin user
+  // 8. Seed initial admin user (never use a hardcoded public password)
   const [adminCountRows] = await pool.query<RowDataPacket[]>(
     "SELECT COUNT(*) AS cnt FROM admin_users"
   );
   if (Number(adminCountRows[0]?.cnt || 0) === 0) {
-    const email = process.env.ADMIN_EMAIL || "admin@cokoladakoller.sk";
-    const password = process.env.ADMIN_PASSWORD || "Koller2026!";
-    const hash = await bcrypt.hash(password, 10);
+    const email = (process.env.ADMIN_EMAIL || "admin@cokoladakoller.sk").trim();
+    let password = (process.env.ADMIN_PASSWORD || "").trim();
+    if (!password) {
+      password = crypto.randomBytes(15).toString("base64url");
+      console.warn(
+        `[SECURITY] ADMIN_PASSWORD nebol nastavený v .env! Vygenerované jednorazové heslo pre ${email}: ${password} — okamžite ho zmeňte v administrácii.`
+      );
+    }
+    const hash = await bcrypt.hash(password, 12);
     await pool.execute(
       `INSERT INTO admin_users (email, name, password_hash, role) VALUES (?, 'Imrich Koller — Administrátor', ?, 'admin')`,
       [email, hash]
@@ -382,6 +389,24 @@ async function initializeAndSeed(): Promise<void> {
     await pool.execute(
       `INSERT IGNORE INTO store_settings (setting_key, setting_value) VALUES ('media_refresh_v3', 'done')`
     );
+  }
+
+  // 11. Security migration: ensure orders.access_token column exists and backfill existing orders
+  const [colRows] = await pool.query<RowDataPacket[]>(
+    `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'access_token'`
+  );
+  if (!colRows.length) {
+    await pool.query(
+      `ALTER TABLE orders ADD COLUMN access_token VARCHAR(64) DEFAULT NULL AFTER variable_symbol`
+    );
+  }
+  const [missingTokenOrders] = await pool.query<RowDataPacket[]>(
+    `SELECT id FROM orders WHERE access_token IS NULL OR access_token = ''`
+  );
+  for (const row of missingTokenOrders) {
+    const token = crypto.randomBytes(32).toString("hex");
+    await pool.execute(`UPDATE orders SET access_token = ? WHERE id = ?`, [token, row.id]);
   }
 }
 

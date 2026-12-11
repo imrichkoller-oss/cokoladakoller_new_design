@@ -100,6 +100,7 @@ export interface Order {
   id: number;
   order_number: string;
   variable_symbol: string;
+  access_token?: string;
   status: OrderStatus;
   payment_status: PaymentStatus;
   customer_name: string;

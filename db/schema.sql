@@ -92,6 +92,7 @@ CREATE TABLE IF NOT EXISTS orders (
   id INT AUTO_INCREMENT PRIMARY KEY,
   order_number VARCHAR(32) NOT NULL UNIQUE,
   variable_symbol VARCHAR(20) NOT NULL,
+  access_token VARCHAR(64) DEFAULT NULL,
   status ENUM('new', 'confirmed', 'preparing', 'shipped', 'delivered', 'cancelled') NOT NULL DEFAULT 'new',
   payment_status ENUM('unpaid', 'paid', 'refunded') NOT NULL DEFAULT 'unpaid',
   customer_name VARCHAR(191) NOT NULL,

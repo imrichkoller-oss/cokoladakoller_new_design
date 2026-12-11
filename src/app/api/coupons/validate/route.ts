@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { RowDataPacket } from "mysql2/promise";
 import { ensureDatabaseReady, getPool } from "@/lib/db";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`coupon_validate:${ip}`, 15, 10 * 60 * 1000, true);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Príliš veľa pokusov o overenie kupónu. Skúste to o chvíľu." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+      );
+    }
+
     await ensureDatabaseReady();
     const body = await request.json();
     const code = String(body.code || "").trim().toUpperCase();

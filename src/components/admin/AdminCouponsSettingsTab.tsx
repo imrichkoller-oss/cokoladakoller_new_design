@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Plus, Trash2, Check, Tag, Settings } from "lucide-react";
+import { Plus, Trash2, Check, Tag, Settings, KeyRound } from "lucide-react";
 import type { Coupon, StoreSettings } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
 
@@ -217,11 +217,50 @@ export function AdminSettingsTab() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  // Password change state
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState("");
+  const [pwSuccess, setPwSuccess] = useState("");
+
   useEffect(() => {
     fetch("/api/admin/settings")
       .then((r) => r.json())
       .then((d) => setSettings(d.settings || null));
   }, []);
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError("");
+    setPwSuccess("");
+    setPwSaving(true);
+    try {
+      const res = await fetch("/api/admin/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+          confirm_password: confirmPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPwError(data.error || "Heslo sa nepodarilo zmeniť.");
+        return;
+      }
+      setPwSuccess(data.message || "Heslo bolo úspešne zmenené.");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch {
+      setPwError("Nastala chyba pri zmene hesla.");
+    } finally {
+      setPwSaving(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -397,6 +436,72 @@ export function AdminSettingsTab() {
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 26 }}>
           <button type="submit" className="btn btn-gold" disabled={saving}>
             {saving ? "Ukladám..." : "Uložiť nastavenia"}
+          </button>
+        </div>
+      </form>
+
+      <form onSubmit={handlePasswordChange} className="panel-card" style={{ marginTop: 24 }}>
+        <h2 className="panel-title">
+          <KeyRound size={19} color="var(--gold-600)" /> Zabezpečenie účtu — zmena hesla
+        </h2>
+
+        {pwError && <div className="alert alert-danger">{pwError}</div>}
+        {pwSuccess && (
+          <div className="alert alert-success" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Check size={16} /> {pwSuccess}
+          </div>
+        )}
+
+        <div className="form-grid">
+          <div className="form-field full">
+            <label className="form-label" htmlFor="admin-pw-current">
+              Aktuálne heslo
+            </label>
+            <input
+              id="admin-pw-current"
+              type="password"
+              required
+              autoComplete="current-password"
+              className="input"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+            />
+          </div>
+          <div className="form-field">
+            <label className="form-label" htmlFor="admin-pw-new">
+              Nové heslo (min. 10 znakov)
+            </label>
+            <input
+              id="admin-pw-new"
+              type="password"
+              required
+              minLength={10}
+              autoComplete="new-password"
+              className="input"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+          </div>
+          <div className="form-field">
+            <label className="form-label" htmlFor="admin-pw-confirm">
+              Potvrdenie nového hesla
+            </label>
+            <input
+              id="admin-pw-confirm"
+              type="password"
+              required
+              minLength={10}
+              autoComplete="new-password"
+              className="input"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 22 }}>
+          <button type="submit" className="btn btn-dark" disabled={pwSaving}>
+            {pwSaving ? "Mením heslo..." : "Zmeniť heslo administrátora"}
           </button>
         </div>
       </form>

@@ -1,27 +1,60 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { ensureDatabaseReady, getPool, getStoreSettings } from "@/lib/db";
 import { generateSepaPaymentQrDataUrl } from "@/lib/payment-qr";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export async function POST(request: NextRequest) {
+  // 1. Ochrana proti spamu a hromadným falošným objednávkam (rate limit na IP)
+  const ip = getClientIp(request);
+  const shortRl = checkRateLimit(`order_create:15m:${ip}`, 5, 15 * 60 * 1000, true);
+  if (!shortRl.allowed) {
+    return NextResponse.json(
+      {
+        error:
+          "Odoslali ste príliš veľa objednávok za krátky čas. Skúste to prosím znova o chvíľu.",
+      },
+      { status: 429, headers: { "Retry-After": String(shortRl.retryAfterSec) } }
+    );
+  }
+  const dailyRl = checkRateLimit(`order_create:24h:${ip}`, 15, 24 * 60 * 60 * 1000, true);
+  if (!dailyRl.allowed) {
+    return NextResponse.json(
+      {
+        error:
+          "Denný limit objednávok z tejto adresy bol dosiahnutý. Pre hromadnú objednávku nás prosím kontaktujte telefonicky alebo e-mailom.",
+      },
+      { status: 429, headers: { "Retry-After": String(dailyRl.retryAfterSec) } }
+    );
+  }
+
   await ensureDatabaseReady();
   const pool = getPool();
   const conn = await pool.getConnection();
 
   try {
     const body = await request.json();
+
+    // 2. Honeypot pole (boti ho vypĺňajú, reálni používatelia ho nevidia)
+    if (body.website && String(body.website).trim() !== "") {
+      return NextResponse.json({ error: "Neplatná požiadavka." }, { status: 400 });
+    }
+
     const itemsInput: Array<{ productId: number; quantity: number }> = Array.isArray(
       body.items
     )
       ? body.items
       : [];
 
-    if (!itemsInput.length) {
+    if (!itemsInput.length || itemsInput.length > 50) {
       return NextResponse.json({ error: "Váš košík je prázdny." }, { status: 400 });
     }
 
     const customerName = String(body.customer_name || "").trim();
-    const customerEmail = String(body.customer_email || "").trim();
+    const customerEmail = String(body.customer_email || "").trim().toLowerCase();
     const customerPhone = String(body.customer_phone || "").trim();
     const shippingMethodId = Number(body.shipping_method_id);
     const paymentMethodId = Number(body.payment_method_id);
@@ -33,9 +66,36 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!EMAIL_REGEX.test(customerEmail)) {
+      return NextResponse.json(
+        { error: "Prosím zadajte platnú e-mailovú adresu." },
+        { status: 400 }
+      );
+    }
+
     const settings = await getStoreSettings();
 
     await conn.beginTransaction();
+
+    // 3. Ochrana DB pred spamom neuhradených objednávok na ten istý e-mail
+    const [pendingEmailRows] = await conn.query<RowDataPacket[]>(
+      `SELECT COUNT(*) AS cnt FROM orders
+       WHERE LOWER(customer_email) = ?
+         AND payment_status = 'unpaid'
+         AND status != 'cancelled'
+         AND created_at >= NOW() - INTERVAL 24 HOUR`,
+      [customerEmail]
+    );
+    if (Number(pendingEmailRows[0]?.cnt || 0) >= 3) {
+      await conn.rollback();
+      return NextResponse.json(
+        {
+          error:
+            "Pre túto e-mailovú adresu už evidujeme viacero neuhradených objednávok za posledných 24 hodín. Ak potrebujete objednávku upraviť, kontaktujte nás prosím na obchod@cokoladakoller.sk.",
+        },
+        { status: 429 }
+      );
+    }
 
     // Verify products from MariaDB
     const productIds = [...new Set(itemsInput.map((i) => Number(i.productId)))];
@@ -59,7 +119,7 @@ export async function POST(request: NextRequest) {
     }> = [];
 
     for (const item of itemsInput) {
-      const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
+      const qty = Math.min(200, Math.max(1, Math.floor(Number(item.quantity || 1))));
       const p = prodMap.get(Number(item.productId));
       if (!p || !p.is_active || !p.in_stock) {
         await conn.rollback();
@@ -140,7 +200,7 @@ export async function POST(request: NextRequest) {
     }
     const pay = payRows[0];
 
-    // Coupon calculation
+    // Coupon calculation + ochrana pred opakovaným/falošným vyčerpaním kupónu
     let couponCode: string | null = null;
     let discountAmount = 0;
     const requestedCoupon = String(body.coupon_code || "").trim().toUpperCase();
@@ -149,23 +209,60 @@ export async function POST(request: NextRequest) {
         `SELECT * FROM coupons WHERE UPPER(code) = ? AND is_active = 1 LIMIT 1`,
         [requestedCoupon]
       );
-      if (cRows.length) {
-        const c = cRows[0];
-        const validExpiry = !c.expires_at || new Date(c.expires_at) >= new Date();
-        const validUses = c.max_uses == null || Number(c.used_count) < Number(c.max_uses);
-        const validMin = subtotal >= Number(c.min_order_amount || 0);
-        if (validExpiry && validUses && validMin) {
-          couponCode = String(c.code);
-          discountAmount =
-            c.discount_type === "percent"
-              ? Number(((subtotal * Number(c.discount_value)) / 100).toFixed(2))
-              : Math.min(subtotal, Number(c.discount_value));
-          await conn.execute(
-            `UPDATE coupons SET used_count = used_count + 1 WHERE id = ?`,
-            [c.id]
-          );
-        }
+      if (!cRows.length) {
+        await conn.rollback();
+        return NextResponse.json(
+          { error: "Zadaný zľavový kupón neexistuje alebo už nie je aktívny." },
+          { status: 400 }
+        );
       }
+
+      const c = cRows[0];
+      const validExpiry = !c.expires_at || new Date(c.expires_at) >= new Date();
+      const validMin = subtotal >= Number(c.min_order_amount || 0);
+      if (!validExpiry || !validMin) {
+        await conn.rollback();
+        return NextResponse.json(
+          { error: "Zľavový kupón nespĺňa podmienky platnosti pre túto objednávku." },
+          { status: 400 }
+        );
+      }
+
+      // Max 1 použitie rovnakého kupónu na jeden e-mail (nezrušené objednávky)
+      const [usedByEmail] = await conn.query<RowDataPacket[]>(
+        `SELECT id FROM orders
+         WHERE LOWER(customer_email) = ? AND UPPER(coupon_code) = ? AND status != 'cancelled'
+         LIMIT 1`,
+        [customerEmail, String(c.code).toUpperCase()]
+      );
+      if (usedByEmail.length) {
+        await conn.rollback();
+        return NextResponse.json(
+          { error: `Zľavový kupón ${c.code} už bol na túto e-mailovú adresu použitý.` },
+          { status: 400 }
+        );
+      }
+
+      // Atomická rezervácia kupónu (zabráni race-condition prekročeniu max_uses)
+      const [couponUpdate] = await conn.execute<ResultSetHeader>(
+        `UPDATE coupons
+         SET used_count = used_count + 1
+         WHERE id = ? AND is_active = 1 AND (max_uses IS NULL OR used_count < max_uses)`,
+        [c.id]
+      );
+      if (couponUpdate.affectedRows === 0) {
+        await conn.rollback();
+        return NextResponse.json(
+          { error: "Tento zľavový kód už dosiahol limit použití." },
+          { status: 400 }
+        );
+      }
+
+      couponCode = String(c.code);
+      discountAmount =
+        c.discount_type === "percent"
+          ? Number(((subtotal * Number(c.discount_value)) / 100).toFixed(2))
+          : Math.min(subtotal, Number(c.discount_value));
     }
 
     // Gift wrapping
@@ -188,20 +285,20 @@ export async function POST(request: NextRequest) {
     const vatRate = settings.vat_rate || 23;
     const vatAmount = Number((total - total / (1 + vatRate / 100)).toFixed(2));
 
-    // Generate sequential order number CK-YYYY-XXXX
+    // Generate sequential order number CK-YYYY-XXXX + tajný 64-znakový token (GDPR ochrana)
     const year = new Date().getFullYear();
-    const [countRows] = await conn.query<RowDataPacket[]>(
-      `SELECT COUNT(*) AS cnt FROM orders WHERE YEAR(created_at) = ?`,
-      [year]
+    const [maxRows] = await conn.query<RowDataPacket[]>(
+      `SELECT MAX(id) AS max_id FROM orders`
     );
-    const nextSeq = Number(countRows[0]?.cnt || 0) + 1;
+    const nextSeq = Number(maxRows[0]?.max_id || 0) + 1;
     const seqPadded = String(nextSeq).padStart(4, "0");
     const orderNumber = `CK-${year}-${seqPadded}`;
     const variableSymbol = `${year}${seqPadded}`;
+    const accessToken = crypto.randomBytes(32).toString("hex");
 
     const [insertRes] = await conn.execute<ResultSetHeader>(
       `INSERT INTO orders (
-        order_number, variable_symbol, status, payment_status,
+        order_number, variable_symbol, access_token, status, payment_status,
         customer_name, customer_email, customer_phone,
         company_name, company_ico, company_dic, company_ic_dph,
         shipping_street, shipping_city, shipping_zip, shipping_country,
@@ -210,10 +307,11 @@ export async function POST(request: NextRequest) {
         gift_wrapping, gift_wrapping_fee, gift_note,
         coupon_code, discount_amount, subtotal, vat_rate, vat_amount, total,
         customer_note
-      ) VALUES (?, ?, 'new', 'unpaid', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, 'new', 'unpaid', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         orderNumber,
         variableSymbol,
+        accessToken,
         customerName,
         customerEmail,
         customerPhone,
@@ -287,6 +385,7 @@ export async function POST(request: NextRequest) {
           id: orderId,
           order_number: orderNumber,
           variable_symbol: variableSymbol,
+          access_token: accessToken,
           total,
           payment_method_code: String(pay.code),
           qr_data_url: qrDataUrl,

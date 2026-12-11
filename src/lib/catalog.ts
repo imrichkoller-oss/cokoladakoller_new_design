@@ -215,6 +215,7 @@ function mapOrderRow(r: RowDataPacket, items?: OrderItem[]): Order {
     id: Number(r.id),
     order_number: String(r.order_number),
     variable_symbol: String(r.variable_symbol),
+    access_token: r.access_token ? String(r.access_token) : undefined,
     status: r.status,
     payment_status: r.payment_status,
     customer_name: String(r.customer_name),

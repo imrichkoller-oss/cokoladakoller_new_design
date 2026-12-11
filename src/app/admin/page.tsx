@@ -49,7 +49,7 @@ export default function AdminPage() {
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
 
   // Login form
-  const [email, setEmail] = useState("admin@cokoladakoller.sk");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
@@ -193,17 +193,14 @@ export default function AdminPage() {
               marginTop: 22,
               paddingTop: 18,
               borderTop: "1px solid var(--line-light)",
-              fontSize: "0.78rem",
+              fontSize: "0.8rem",
               color: "var(--ink-500)",
               textAlign: "center",
             }}
           >
-            Predvolený prístup: <code>admin@cokoladakoller.sk</code> / <code>Koller2026!</code>
-            <div style={{ marginTop: 10 }}>
-              <Link href="/" style={{ color: "var(--gold-600)", textDecoration: "underline" }}>
-                ← Späť na e-shop
-              </Link>
-            </div>
+            <Link href="/" style={{ color: "var(--gold-600)", textDecoration: "underline" }}>
+              ← Späť na e-shop
+            </Link>
           </div>
         </div>
       </div>

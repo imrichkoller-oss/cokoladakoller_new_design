@@ -4,12 +4,14 @@ services:
     container_name: cokoladakoller_mariadb
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: root_secret_change_me
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Nastavte silné MARIADB_ROOT_PASSWORD v .env}
       MARIADB_DATABASE: ${DB_NAME:-cokoladakoller}
       MARIADB_USER: ${DB_USER:-koller}
-      MARIADB_PASSWORD: ${DB_PASSWORD:-koller_secret}
-    ports:
-      - "3306:3306"
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Nastavte silné DB_PASSWORD v .env}
+    # Port 3306 nie je vystavený do internetu — komunikuje len po internej Docker sieti.
+    # Ak potrebujete lokálny prístup z hostiteľa, odkomentujte nasledujúce 2 riadky (iba na 127.0.0.1!):
+    # ports:
+    #   - "127.0.0.1:3306:3306"
     volumes:
       - mariadb_data:/var/lib/mysql
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
@@ -31,12 +33,12 @@ services:
       DB_PORT: 3306
       DB_NAME: ${DB_NAME:-cokoladakoller}
       DB_USER: ${DB_USER:-koller}
-      DB_PASSWORD: ${DB_PASSWORD:-koller_secret}
+      DB_PASSWORD: ${DB_PASSWORD:?Nastavte silné DB_PASSWORD v .env}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cokoladakoller.sk}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Koller2026!}
-      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Nastavte silné ADMIN_PASSWORD v .env}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://cokoladakoller.sk}
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - uploads_data:/app/public/uploads
 

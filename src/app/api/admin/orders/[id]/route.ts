@@ -38,8 +38,11 @@ export async function PATCH(
     return NextResponse.json({ error: "Neautorizovaný prístup." }, { status: 401 });
   }
 
+  await ensureDatabaseReady();
+  const pool = getPool();
+  const conn = await pool.getConnection();
+
   try {
-    await ensureDatabaseReady();
     const { id } = await context.params;
     const orderId = Number(id);
     const existing = await getOrderById(orderId);
@@ -61,20 +64,62 @@ export async function PATCH(
         ? String(body.admin_note || "").trim() || null
         : existing.admin_note;
 
-    const pool = getPool();
-    await pool.execute(
+    await conn.beginTransaction();
+
+    await conn.execute(
       `UPDATE orders SET status = ?, payment_status = ?, admin_note = ? WHERE id = ?`,
       [status, paymentStatus, adminNote, orderId]
     );
 
+    // Pri zrušení objednávky vráť použitie kupónu aj zásoby na sklade (ochrana pred vyčerpaním falošnými objednávkami)
+    const wasCancelled = existing.status === "cancelled";
+    const isNowCancelled = status === "cancelled";
+
+    if (!wasCancelled && isNowCancelled) {
+      if (existing.coupon_code) {
+        await conn.execute(
+          `UPDATE coupons SET used_count = GREATEST(0, used_count - 1) WHERE UPPER(code) = UPPER(?)`,
+          [existing.coupon_code]
+        );
+      }
+      for (const item of existing.items || []) {
+        if (item.product_id) {
+          await conn.execute(
+            `UPDATE products SET stock_qty = stock_qty + ? WHERE id = ?`,
+            [item.quantity, item.product_id]
+          );
+        }
+      }
+    } else if (wasCancelled && !isNowCancelled) {
+      if (existing.coupon_code) {
+        await conn.execute(
+          `UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)`,
+          [existing.coupon_code]
+        );
+      }
+      for (const item of existing.items || []) {
+        if (item.product_id) {
+          await conn.execute(
+            `UPDATE products SET stock_qty = GREATEST(0, stock_qty - ?) WHERE id = ?`,
+            [item.quantity, item.product_id]
+          );
+        }
+      }
+    }
+
+    await conn.commit();
+
     const updated = await getOrderById(orderId);
     return NextResponse.json({ order: updated });
   } catch (err) {
+    await conn.rollback();
     console.error("PATCH /api/admin/orders/[id] error:", err);
     return NextResponse.json(
       { error: "Objednávku sa nepodarilo aktualizovať." },
       { status: 500 }
     );
+  } finally {
+    conn.release();
   }
 }
 
@@ -86,9 +131,47 @@ export async function DELETE(
   if (!admin) {
     return NextResponse.json({ error: "Neautorizovaný prístup." }, { status: 401 });
   }
+
   await ensureDatabaseReady();
-  const { id } = await context.params;
   const pool = getPool();
-  await pool.execute(`DELETE FROM orders WHERE id = ?`, [Number(id)]);
-  return NextResponse.json({ ok: true });
+  const conn = await pool.getConnection();
+
+  try {
+    const { id } = await context.params;
+    const orderId = Number(id);
+    const existing = await getOrderById(orderId);
+    if (!existing) {
+      return NextResponse.json({ error: "Objednávka nebola nájdená." }, { status: 404 });
+    }
+
+    await conn.beginTransaction();
+    if (existing.status !== "cancelled") {
+      if (existing.coupon_code) {
+        await conn.execute(
+          `UPDATE coupons SET used_count = GREATEST(0, used_count - 1) WHERE UPPER(code) = UPPER(?)`,
+          [existing.coupon_code]
+        );
+      }
+      for (const item of existing.items || []) {
+        if (item.product_id) {
+          await conn.execute(
+            `UPDATE products SET stock_qty = stock_qty + ? WHERE id = ?`,
+            [item.quantity, item.product_id]
+          );
+        }
+      }
+    }
+    await conn.execute(`DELETE FROM orders WHERE id = ?`, [orderId]);
+    await conn.commit();
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    await conn.rollback();
+    console.error("DELETE /api/admin/orders/[id] error:", err);
+    return NextResponse.json(
+      { error: "Objednávku sa nepodarilo odstrániť." },
+      { status: 500 }
+    );
+  } finally {
+    conn.release();
+  }
 }

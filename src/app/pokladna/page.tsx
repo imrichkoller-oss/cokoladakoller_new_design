@@ -234,6 +234,7 @@ export default function CheckoutPage() {
           gift_note: giftNote,
           coupon_code: coupon?.code || null,
           customer_note: customerNote,
+          website: "",
         }),
       });
       const data = await res.json();
@@ -242,7 +243,12 @@ export default function CheckoutPage() {
         return;
       }
       clearCart();
-      router.push(`/objednavka/${encodeURIComponent(data.order.order_number)}`);
+      const tokenQuery = data.order.access_token
+        ? `?token=${encodeURIComponent(data.order.access_token)}`
+        : "";
+      router.push(
+        `/objednavka/${encodeURIComponent(data.order.order_number)}${tokenQuery}`
+      );
     } catch {
       setError("Nastala chyba pri odosielaní objednávky.");
     } finally {

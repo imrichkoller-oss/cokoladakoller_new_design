@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CheckCircle2, Copy, Check, Printer, ArrowRight, Gift } from "lucide-react";
+import { CheckCircle2, Copy, Check, Printer, ArrowRight, Gift, Lock } from "lucide-react";
 import { StoreShell } from "@/components/StoreShell";
 import type { Order } from "@/lib/types";
 import { formatDateSk, formatPrice } from "@/lib/format";
@@ -15,21 +15,66 @@ export default function OrderConfirmationPage() {
   const [bank, setBank] = useState<{ iban: string; bic: string; recipient: string } | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [verifyEmail, setVerifyEmail] = useState("");
+  const [verifyError, setVerifyError] = useState("");
+  const [verifying, setVerifying] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  const fetchOrder = async (opts?: { token?: string; email?: string }) => {
+    const qs = new URLSearchParams();
+    if (opts?.token) qs.set("token", opts.token);
+    if (opts?.email) qs.set("email", opts.email);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+
+    const res = await fetch(`/api/orders/${encodeURIComponent(orderNumber)}${suffix}`);
+    const data = await res.json().catch(() => null);
+
+    if (res.ok && data?.order) {
+      setOrder(data.order);
+      setBank(data.bank);
+      setQrDataUrl(data.qrDataUrl);
+      setNeedsVerification(false);
+      setVerifyError("");
+      return true;
+    }
+
+    if (res.status === 401 || data?.requiresVerification) {
+      setNeedsVerification(true);
+      if (opts?.email) {
+        setVerifyError(data?.error || "Zadaný e-mail sa nezhoduje s objednávkou.");
+      }
+      return false;
+    }
+
+    if (res.status === 429) {
+      setNeedsVerification(true);
+      setVerifyError(data?.error || "Príliš veľa pokusov. Skúste neskôr.");
+      return false;
+    }
+
+    setVerifyError(data?.error || "Objednávka nebola nájdená.");
+    return false;
+  };
 
   useEffect(() => {
     if (!orderNumber) return;
-    fetch(`/api/orders/${encodeURIComponent(orderNumber)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.order) {
-          setOrder(data.order);
-          setBank(data.bank);
-          setQrDataUrl(data.qrDataUrl);
-        }
-      })
-      .finally(() => setLoading(false));
+    const sp = new URLSearchParams(window.location.search);
+    const token = sp.get("token") || undefined;
+    fetchOrder({ token }).finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderNumber]);
+
+  const handleVerifySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setVerifyError("");
+    setVerifying(true);
+    try {
+      await fetchOrder({ email: verifyEmail.trim() });
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   const copyText = (key: string, value: string) => {
     navigator.clipboard?.writeText(value);
@@ -44,6 +89,61 @@ export default function OrderConfirmationPage() {
           {loading ? (
             <div className="panel-card" style={{ textAlign: "center", padding: 60 }}>
               Načítavam potvrdenie objednávky...
+            </div>
+          ) : needsVerification ? (
+            <div className="panel-card" style={{ maxWidth: 520, margin: "0 auto", padding: "40px 34px" }}>
+              <div style={{ textAlign: "center", marginBottom: 22 }}>
+                <div
+                  style={{
+                    width: 46,
+                    height: 46,
+                    margin: "0 auto 14px",
+                    borderRadius: "50%",
+                    background: "var(--cocoa-900)",
+                    color: "var(--gold-300)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Lock size={20} />
+                </div>
+                <div className="eyebrow eyebrow-center">Ochrana osobných údajov</div>
+                <h1 className="font-serif" style={{ fontSize: "2rem", marginBottom: 8 }}>
+                  Overenie objednávky {orderNumber}
+                </h1>
+                <p style={{ color: "var(--ink-500)", fontSize: "0.9rem", margin: 0 }}>
+                  Pre zobrazenie detailu a podkladov k platbe zadajte e-mailovú adresu použitú pri
+                  vytvorení objednávky.
+                </p>
+              </div>
+
+              {verifyError && <div className="alert alert-danger">{verifyError}</div>}
+
+              <form onSubmit={handleVerifySubmit} style={{ display: "grid", gap: 16 }}>
+                <div className="form-field">
+                  <label className="form-label" htmlFor="verify-order-email">
+                    E-mail z objednávky
+                  </label>
+                  <input
+                    id="verify-order-email"
+                    type="email"
+                    required
+                    className="input"
+                    placeholder="meno@email.sk"
+                    value={verifyEmail}
+                    onChange={(e) => setVerifyEmail(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="btn btn-gold"
+                  style={{ width: "100%" }}
+                  disabled={verifying}
+                >
+                  {verifying ? "Overujem..." : "Zobraziť objednávku"}
+                </button>
+              </form>
             </div>
           ) : !order ? (
             <div className="panel-card" style={{ textAlign: "center", padding: 60 }}>
